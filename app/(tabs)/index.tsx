@@ -1,98 +1,232 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React from "react";
+import {
+  StyleSheet,
+  View,
+  Text,
+  TouchableOpacity,
+  Alert,
+  ScrollView,
+} from "react-native";
+import { useRouter } from "expo-router";
+// import * as DocumentPicker from "expo-document-picker";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+// Keep your original imports
+import UserLogin from "@/components/UserLogin/UserLogin";
+import PopUp from "@/components/PopUp/PopUp";
+import LevelBar from "@/components/LevelBar/LevelBar";
+import { storageKey } from "@/utility/config";
+import { exportLocalStorage, importLocalStorage } from "@/utility/helpers";
+import { type LayoutContextTypes, defaultStatus } from "@/utility/types";
 
-export default function HomeScreen() {
+// Note: Replace this import with your chosen global state or Context hook.
+// Since React Native doesn't use "Outlets" like React Router, standard React Context is used instead.
+// import { useUser } from "../src/context/UserContext";
+
+export default function Home() {
+  const { userState, setUserState } = useUser();
+  const router = useRouter();
+
+  const deleteProfile = () => {
+    Alert.alert(
+      "Confirm Log Out",
+      "Are you sure you want to log out (please save before doing this)?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Log Out",
+          style: "destructive",
+          onPress: () => {
+            // Replace localStorage with your chosen mobile storage solution (e.g., AsyncStorage)
+            // await AsyncStorage.removeItem(storageKey);
+            setUserState(defaultStatus);
+          },
+        },
+      ],
+    );
+  };
+
+  const handleExportingLocalStorage = () => {
+    Alert.alert("Save Profile", "Do you want to save your profile?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Save", onPress: () => exportLocalStorage() },
+    ]);
+  };
+
+  const handleImportingLocalStorage = async () => {
+    // On mobile, you can't use a hidden HTML file picker.
+    // Instead, trigger the native OS file picker programmatically:
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "application/json",
+      });
+
+      if (result.canceled) return;
+
+      const exportedLocalStorage = await importLocalStorage();
+      if (!exportedLocalStorage) return;
+
+      setUserState(exportedLocalStorage);
+    } catch (error) {
+      console.error("Error reading file", error);
+    }
+  };
+
+  // const handleSkillPageNavigation = () => {
+  //   router.push("/SkillPage");
+  // };
+
+  if (userState.name === "DEFAULT_NAME") {
+    return <UserLogin updateUser={setUserState} />;
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <View style={styles.gameScreenOverlay}>
+        <View style={styles.gameStatusContainer}>
+          <PopUp title="Help Menu" helpTextOption={1} />
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+          <View style={styles.gameTopBar}>
+            <View style={styles.buttonGroup}>
+              <TouchableOpacity
+                style={styles.jrpgButton}
+                onPress={handleExportingLocalStorage}
+              >
+                <Text style={styles.buttonText}>Save</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.jrpgButton}
+                onPress={handleImportingLocalStorage}
+              >
+                <Text style={styles.buttonText}>Load</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.buttonGroup}>
+              <TouchableOpacity
+                style={[styles.buttonStyle, styles.defaultButton]}
+              >
+                <Text style={styles.buttonText}>?</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.buttonStyle, styles.exitButton]}
+                onPress={deleteProfile}
+              >
+                <Text style={styles.buttonText}>X</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <Text style={styles.label}>Status</Text>
+          <Text style={styles.statusText}>{userState.name}</Text>
+          <Text style={styles.levelText}>Level {userState.level}</Text>
+
+          <View style={styles.navigationContainer}>
+            {/* <TouchableOpacity
+              style={styles.jrpgButton}
+              onPress={handleSkillPageNavigation}
+            >
+              <Text style={styles.buttonText}>Show Skill Page</Text>
+            </TouchableOpacity> */}
+          </View>
+
+          <View style={styles.skillGridContainer}>
+            {Object.entries(userState.skills).map(
+              ([skillName, skillExperience], key) => {
+                return (
+                  userState.schedule?.[skillName] === 1 && (
+                    <LevelBar
+                      skillName={skillName}
+                      skillExperience={skillExperience}
+                      userState={userState}
+                      setUserState={setUserState}
+                      key={key}
+                    />
+                  )
+                );
+              },
+            )}
+          </View>
+        </View>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  scrollContainer: {
+    flexGrow: 1,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  gameScreenOverlay: {
+    flex: 1,
+    backgroundColor: "#000",
+    padding: 16,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  gameStatusContainer: {
+    flex: 1,
+  },
+  gameTopBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  buttonGroup: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  jrpgButton: {
+    backgroundColor: "#333",
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 4,
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  buttonStyle: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 4,
+    borderWidth: 2,
+  },
+  defaultButton: {
+    backgroundColor: "#444",
+    borderColor: "#fff",
+  },
+  exitButton: {
+    backgroundColor: "#800",
+    borderColor: "#f00",
+  },
+  buttonText: {
+    color: "#fff",
+    fontFamily: "vt323-regular", // Ensure you load this font in your root layout
+    fontSize: 16,
+    textAlign: "center",
+  },
+  label: {
+    color: "#aaa",
+    fontSize: 14,
+    fontFamily: "vt323-regular",
+  },
+  statusText: {
+    color: "#fff",
+    fontSize: 24,
+    fontFamily: "vt323-regular",
+    marginBottom: 5,
+  },
+  levelText: {
+    color: "#0f0",
+    fontSize: 18,
+    fontFamily: "vt323-regular",
+    marginBottom: 15,
+  },
+  navigationContainer: {
+    marginVertical: 15,
+  },
+  skillGridContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
   },
 });
