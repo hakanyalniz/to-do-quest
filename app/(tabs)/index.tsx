@@ -8,22 +8,25 @@ import {
   ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
-// import * as DocumentPicker from "expo-document-picker";
 
 // Keep your original imports
 import UserLogin from "@/components/UserLogin/UserLogin";
 import PopUp from "@/components/PopUp/PopUp";
 import LevelBar from "@/components/LevelBar/LevelBar";
-import { storageKey } from "@/utility/config";
 import { exportLocalStorage, importLocalStorage } from "@/utility/helpers";
-import { type LayoutContextTypes, defaultStatus } from "@/utility/types";
+import { defaultStatus } from "@/utility/types";
+
+import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system"; // Import the new File class
+
+import { useLayoutContext } from "../_layout";
 
 // Note: Replace this import with your chosen global state or Context hook.
 // Since React Native doesn't use "Outlets" like React Router, standard React Context is used instead.
 // import { useUser } from "../src/context/UserContext";
 
 export default function Home() {
-  const { userState, setUserState } = useUser();
+  const { userState, setUserState } = useLayoutContext();
   const router = useRouter();
 
   const deleteProfile = () => {
@@ -58,22 +61,41 @@ export default function Home() {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: "application/json",
+        copyToCacheDirectory: true, // Guarantees a local file URI we can read
       });
 
-      if (result.canceled) return;
+      // Handle user cancellation safely based on Expo's return type
+      if (result.canceled || !result.assets || result.assets.length === 0) {
+        return;
+      }
 
-      const exportedLocalStorage = await importLocalStorage();
-      if (!exportedLocalStorage) return;
+      // Extract the local file URI from the selected asset
+      const fileUri = result.assets[0].uri;
 
-      setUserState(exportedLocalStorage);
+      const fileInstance = new File(fileUri);
+
+      const fileContent = await fileInstance.text();
+
+      const importedData = JSON.parse(fileContent);
+
+      //  Basic runtime validation to ensure the JSON structure is correct
+      if (
+        importedData &&
+        typeof importedData === "object" &&
+        "skills" in importedData
+      ) {
+        setUserState(importedData);
+      } else {
+        console.warn("Imported file does not match the expected state schema.");
+      }
     } catch (error) {
       console.error("Error reading file", error);
     }
   };
 
-  // const handleSkillPageNavigation = () => {
-  //   router.push("/SkillPage");
-  // };
+  const handleSkillPageNavigation = () => {
+    router.push("/(tabs)/skills/index");
+  };
 
   if (userState.name === "DEFAULT_NAME") {
     return <UserLogin updateUser={setUserState} />;
@@ -121,12 +143,12 @@ export default function Home() {
           <Text style={styles.levelText}>Level {userState.level}</Text>
 
           <View style={styles.navigationContainer}>
-            {/* <TouchableOpacity
+            <TouchableOpacity
               style={styles.jrpgButton}
               onPress={handleSkillPageNavigation}
             >
               <Text style={styles.buttonText}>Show Skill Page</Text>
-            </TouchableOpacity> */}
+            </TouchableOpacity>
           </View>
 
           <View style={styles.skillGridContainer}>

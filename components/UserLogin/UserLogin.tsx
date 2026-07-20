@@ -1,9 +1,9 @@
 import { useState } from "react";
 import "./UserLogin.css";
 import PopUp from "../PopUp/PopUp";
-import { type UserStatus } from "../../../utility/types";
-import { storageKey } from "../../../utility/config";
-import { importLocalStorage } from "../../../utility/helpers";
+import { type UserStatus } from "@/utility/types";
+import { storageKey } from "@/utility/config";
+import { importLocalStorage } from "@/utility/helpers";
 
 type UserLoginProps = {
   updateUser: React.Dispatch<React.SetStateAction<UserStatus>>;

@@ -1,7 +1,7 @@
-import { type LevelBarTypes } from "../../../utility/types";
-import { storageKey } from "../../../utility/config";
+import { type LevelBarTypes } from "@/utility/types";
+import { storageKey } from "@/utility/config";
 import "./LevelBar.css";
-import { useLocation } from "react-router";
+import { usePathname } from "expo-router";
 import { useState, type ChangeEvent } from "react";
 
 function LevelBar({
@@ -13,8 +13,7 @@ function LevelBar({
 }: LevelBarTypes) {
   // Is editing for editing the skill name
   const [isEditing, setIsEditing] = useState(false);
-
-  const location = useLocation();
+  const pathname = usePathname();
 
   /** Clicking increase button next to the skill increases the local state and the local storage data.
    * It also updates the total user level, which is a sum of all skill experience.*/
@@ -154,10 +153,11 @@ function LevelBar({
 
   // Change the skill edit state after clicking it, do nothing on pages other than SkillPage
   const handleEditChangeByClick = () => {
-    if (location.pathname !== "/SkillPage") {
+    if (pathname !== "/SkillPage") {
       return;
     }
-    isEditing ? setIsEditing(false) : setIsEditing(true);
+
+    setIsEditing((prev) => !prev);
   };
 
   // Saves the changes to skill name when enter is pressed in input field
@@ -170,9 +170,7 @@ function LevelBar({
   // Change the userState state
   // While changing state, keep the previous userState and the previous userState of skills
   // Only change the name of the skill we want
-  const handleSkillNameChange = (
-    e: ChangeEvent<HTMLInputElement, HTMLInputElement>,
-  ) => {
+  const handleSkillNameChange = (e: ChangeEvent<HTMLInputElement>) => {
     // Destructure the old key out from the skills, and collect the rest of the properties
     // This leaves us with a skill object that is missing the skillName
     const { [skillName]: skillExperienceToMove, ...restOfSkills } =
@@ -197,7 +195,7 @@ function LevelBar({
   return (
     <>
       <li className="small-skill-list" key={skillName}>
-        {location.pathname === "/SkillPage" ? (
+        {pathname === "/SkillPage" ? (
           <div
             className="skill-schedule-status"
             style={{
@@ -235,7 +233,7 @@ function LevelBar({
         </span>
 
         <span>
-          {location.pathname != "/SkillPage" && (
+          {pathname !== "/SkillPage" && (
             <button
               className="jrpg-button left-small-margin"
               onClick={() => increaseProficiency(skillName, skillExperience)}
@@ -244,7 +242,7 @@ function LevelBar({
             </button>
           )}
 
-          {location.pathname === "/SkillPage" && (
+          {pathname === "/SkillPage" && (
             <button
               className="jrpg-button left-small-margin"
               onClick={() => handleSkillSchedule(skillName)}
